@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Andijon Taxi</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Onest:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --yellow: #F5C400;
+      --yellow-dim: #c49a00;
+      --black: #0A0A0A;
+      --dark: #111111;
+      --card: #1A1A1A;
+      --card2: #222222;
+      --border: #2A2A2A;
+      --text: #F0F0F0;
+      --muted: #888;
+      --red: #FF4545;
+      --green: #3DDB84;
+      --blue: #4D9FFF;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--black);
+      color: var(--text);
+      font-family: 'Onest', sans-serif;
+      font-size: 15px;
+      overflow: hidden;
+    }
+
+    /* ── SCREENS ───────────────────────────────────────────── */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px);
+      transition: opacity .3s, transform .3s;
+      overflow: hidden;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: none;
+    }
+
+    /* ── LOADER ────────────────────────────────────────────── */
+    #screen-loader {
+      background: var(--black);
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .loader-logo {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--yellow);
+      letter-spacing: -1px;
+    }
+
+    .loader-logo span {
+      color: var(--text);
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--yellow);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── HEADER ────────────────────────────────────────────── */
+    .header {
+      padding: 16px 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--dark);
+      flex-shrink: 0;
+    }
+
+    .header-logo {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--yellow);
+      letter-spacing: -0.5px;
+    }
+
+    .header-logo span {
+      color: var(--text);
+      font-weight: 400;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .badge-passenger {
+      background: rgba(245, 196, 0, .15);
+      color: var(--yellow);
+    }
+
+    .badge-driver {
+      background: rgba(61, 219, 132, .15);
+      color: var(--green);
+    }
+
+    .badge-admin {
+      background: rgba(77, 159, 255, .15);
+      color: var(--blue);
+    }
+
+    /* ── SCROLL BODY ───────────────────────────────────────── */
+    .body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .body::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* ── BOTTOM NAV ────────────────────────────────────────── */
+    .bottom-nav {
+      display: flex;
+      background: var(--dark);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 0;
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-size: 10px;
+      font-family: 'Onest', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color .2s;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .nav-btn.active {
+      color: var(--yellow);
+    }
+
+    /* ── CARDS ─────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      animation: fadeUp .3s ease both;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .card-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 14px;
+    }
+
+    /* ── HERO CARD ─────────────────────────────────────────── */
+    .hero-card {
+      background: var(--yellow);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeUp .3s ease both;
+    }
+
+    .hero-card::before {
+      content: '🚕';
+      position: absolute;
+      right: -10px;
+      bottom: -10px;
+      font-size: 90px;
+      opacity: .15;
+      transform: rotate(-15deg);
+    }
+
+    .hero-greeting {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(0, 0, 0, .5);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 6px;
+    }
+
+    .hero-name {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--black);
+      line-height: 1.1;
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      color: rgba(0, 0, 0, .55);
+      margin-top: 4px;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .hero-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hero-stat-val {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--black);
+    }
+
+    .hero-stat-lbl {
+      font-size: 11px;
+      color: rgba(0, 0, 0, .5);
+    }
+
+    /* ── BUTTONS ───────────────────────────────────────────── */
+    .btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'Onest', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: scale(.97);
+    }
+
+    .btn-primary {
+      background: var(--yellow);
+      color: var(--black);
+    }
+
+    .btn-primary:hover {
+      background: #ffd000;
+    }
+
+    .btn-danger {
+      background: rgba(255, 69, 69, .15);
+      color: var(--red);
+      border: 1px solid rgba(255, 69, 69, .3);
+    }
+
+    .btn-success {
+      background: rgba(61, 219, 132, .15);
+      color: var(--green);
+      border: 1px solid rgba(61, 219, 132, .3);
+    }
+
+    .btn-secondary {
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-sm {
+      padding: 10px 16px;
+      font-size: 13px;
+      width: auto;
+    }
+
+    /* ── INPUT ─────────────────────────────────────────────── */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+
+    .input {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: 'Onest', sans-serif;
+      outline: none;
+      transition: border .2s;
+    }
+
+    .input:focus {
+      border-color: var(--yellow);
+    }
+
+    .input::placeholder {
+      color: var(--muted);
+    }
+
+    /* ── STATUS BADGE ──────────────────────────────────────── */
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .status-pending {
+      background: rgba(245, 196, 0, .15);
+      color: var(--yellow);
+    }
+
+    .status-accepted {
+      background: rgba(61, 219, 132, .15);
+      color: var(--green);
+    }
+
+    .status-completed {
+      background: rgba(120, 120, 120, .15);
+      color: var(--muted);
+    }
+
+    .status-cancelled {
+      background: rgba(255, 69, 69, .12);
+      color: var(--red);
+    }
+
+    /* ── RIDE CARD ─────────────────────────────────────────── */
+    .ride-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: fadeUp .25s ease both;
+    }
+
+    .ride-route {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ride-point {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .ride-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .ride-dot.from {
+      background: var(--yellow);
+    }
+
+    .ride-dot.to {
+      background: var(--green);
+    }
+
+    .ride-line {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      width: 9px;
+    }
+
+    .ride-dashes {
+      color: var(--border);
+      font-size: 10px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .ride-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .ride-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* ── ACTIVE RIDE BANNER ────────────────────────────────── */
+    .active-banner {
+      background: linear-gradient(135deg, #1a1a00, #2a2200);
+      border: 1px solid rgba(245, 196, 0, .3);
+      border-radius: var(--radius);
+      padding: 18px;
+      animation: fadeUp .3s ease both;
+    }
+
+    .active-banner-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 12px;
+      color: var(--yellow);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 10px;
+    }
+
+    .active-route {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .active-point {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .active-point-icon {
+      font-size: 16px;
+    }
+
+    .active-point-text {
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .driver-info {
+      background: var(--card2);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .driver-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--yellow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--black);
+      flex-shrink: 0;
+    }
+
+    .driver-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .driver-phone {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ── STATS GRID ────────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      animation: fadeUp .3s ease both;
+    }
+
+    .stat-val {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .stat-lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .stat-yellow {
+      color: var(--yellow);
+    }
+
+    .stat-green {
+      color: var(--green);
+    }
+
+    .stat-red {
+      color: var(--red);
+    }
+
+    .stat-blue {
+      color: var(--blue);
+    }
+
+    /* ── USER LIST ─────────────────────────────────────────── */
+    .user-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      animation: fadeUp .2s ease both;
+    }
+
+    .user-item:last-child {
+      border-bottom: none;
+    }
+
+    .user-av {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Unbounded', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .av-passenger {
+      background: rgba(245, 196, 0, .2);
+      color: var(--yellow);
+    }
+
+    .av-driver {
+      background: rgba(61, 219, 132, .2);
+      color: var(--green);
+    }
+
+    .user-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .user-name {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-phone {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .user-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all .15s;
+      font-size: 14px;
+    }
+
+    .icon-btn:active {
+      transform: scale(.9);
+    }
+
+    /* ── SEARCH ────────────────────────────────────────────── */
+    .search-bar {
+      position: relative;
+    }
+
+    .search-bar .input {
+      padding-left: 40px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* ── EMPTY ─────────────────────────────────────────────── */
+    .empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 40px 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .empty-icon {
+      font-size: 48px;
+    }
+
+    .empty-text {
+      font-size: 14px;
+    }
+
+    /* ── TOAST ─────────────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      z-index: 999;
+      opacity: 0;
+      transition: all .3s;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.success {
+      border-color: rgba(61, 219, 132, .4);
+      color: var(--green);
+    }
+
+    .toast.error {
+      border-color: rgba(255, 69, 69, .4);
+      color: var(--red);
+    }
+
+    /* ── FILTER TABS ───────────────────────────────────────── */
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      flex-shrink: 0;
+      padding-bottom: 4px;
+    }
+
+    .filter-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-tab {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: none;
+      color: var(--muted);
+      font-family: 'Onest', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .2s;
+    }
+
+    .filter-tab.active {
+      background: var(--yellow);
+      color: var(--black);
+      border-color: var(--yellow);
+      font-weight: 700;
+    }
+
+    /* ── DIVIDER ───────────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── PAGE TITLE ────────────────────────────────────────── */
+    .page-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    /* ── SECTION HEADER ────────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .section-action {
+      font-size: 12px;
+      color: var(--yellow);
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-family: 'Onest', sans-serif;
+    }
+
+    /* ── FORM GROUP ────────────────────────────────────────── */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ── PULSE ANIMATION ───────────────────────────────────── */
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: .5;
+      }
+    }
+
+    .pulse {
+      animation: pulse 1.5s ease infinite;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOADER -->
+  <div class="screen active" id="screen-loader">
+    <div class="loader-logo">TAXI<span>andijan</span></div>
+    <div class="spinner"></div>
+  </div>
+
+  <!-- PASSENGER HOME -->
+  <div class="screen" id="screen-passenger-home">
+    <div class="header">
+      <div class="header-logo">TAXI<span>andijan</span></div>
+      <span class="badge badge-passenger" id="badge-passenger">Yo'lovchi</span>
+    </div>
+    <div class="body" id="body-passenger-home">
+      <!-- Hero -->
+      <div class="hero-card">
+        <div class="hero-greeting">Xush kelibsiz!</div>
+        <div class="hero-name" id="ph-name">Foydalanuvchi</div>
+        <div class="hero-sub" id="ph-district">📍 —</div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="hero-stat-val" id="ph-rides">0</div>
+            <div class="hero-stat-lbl">Safarlar</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active ride -->
+      <div id="ph-active-section" style="display:none">
+        <div class="active-banner" id="ph-active-banner">
+          <div class="active-banner-title pulse">🟡 Aktiv Buyurtma</div>
+          <div class="active-route" id="ph-active-route"></div>
+          <div id="ph-driver-block" style="display:none" class="driver-info">
+            <div class="driver-avatar" id="ph-driver-av">?</div>
+            <div>
+              <div class="driver-name" id="ph-driver-name">—</div>
+              <div class="driver-phone" id="ph-driver-phone">—</div>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <button class="btn btn-danger btn-sm" onclick="cancelActiveRide()">❌ Bekor qilish</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Book form -->
+      <div class="card" id="ph-book-form">
+        <div class="card-title">🚕 Taksi Chaqirish</div>
+        <div class="form-group">
+          <div class="input-group">
+            <div class="input-label">🚦 Qayerdan</div>
+            <input class="input" id="inp-from" placeholder="Mahalla, ko'cha, mo'ljal..." autocomplete="off">
+          </div>
+          <div class="input-group">
+            <div class="input-label">🏁 Qayerga</div>
+            <input class="input" id="inp-to" placeholder="Manzilni kiriting..." autocomplete="off">
+          </div>
+          <button class="btn btn-primary" onclick="bookRide()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+            Buyurtma berish
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent history -->
+      <div>
+        <div class="section-header" style="margin-bottom:10px">
+          <div class="section-title">Oxirgi Safarlar</div>
+        </div>
+        <div id="ph-history-list">
+          <div class="empty">
+            <div class="empty-icon">🚗</div>
+            <div class="empty-text">Safarlar yo'q</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('passenger','home',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+        </svg>
+        Asosiy
+      </button>
+      <button class="nav-btn" onclick="switchTab('passenger','book',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="16" />
+          <line x1="8" y1="12" x2="16" y2="12" />
+        </svg>
+        Buyurtma
+      </button>
+      <button class="nav-btn" onclick="switchTab('passenger','history',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Tarix
+      </button>
+      <button class="nav-btn" onclick="switchTab('passenger','profile',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        Profil
+      </button>
+    </div>
+  </div>
+
+  <!-- PASSENGER HISTORY -->
+  <div class="screen" id="screen-passenger-history">
+    <div class="header">
+      <div class="header-logo">TAXI<span>andijan</span></div>
+      <span class="badge badge-passenger">Tarix</span>
+    </div>
+    <div style="padding:16px 20px 0; flex-shrink:0">
+      <div class="filter-tabs" id="hist-filters">
+        <button class="filter-tab active" onclick="filterHistory('',this)">Barchasi</button>
+        <button class="filter-tab" onclick="filterHistory('completed',this)">✅ Yakunlangan</button>
+        <button class="filter-tab" onclick="filterHistory('cancelled',this)">❌ Bekor</button>
+        <button class="filter-tab" onclick="filterHistory('pending',this)">⏳ Kutmoqda</button>
+      </div>
+    </div>
+    <div class="body">
+      <div id="ph-history-full"></div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn" onclick="switchTab('passenger','home',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+        </svg>
+        Asosiy
+      </button>
+      <button class="nav-btn" onclick="switchTab('passenger','book',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="16" />
+          <line x1="8" y1="12" x2="16" y2="12" />
+        </svg>
+        Buyurtma
+      </button>
+      <button class="nav-btn active" onclick="switchTab('passenger','history',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Tarix
+      </button>
+      <button class="nav-btn" onclick="switchTab('passenger','profile',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        Profil
+      </button>
+    </div>
+  </div>
+
+  <!-- PASSENGER PROFILE -->
+  <div class="screen" id="screen-passenger-profile">
+    <div class="header">
+      <div class="header-logo">TAXI<span>andijan</span></div>
+      <span class="badge badge-passenger">Profil</span>
+    </div>
+    <div class="body">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+          <div class="driver-avatar" style="width:52px;height:52px;font-size:18px" id="prof-av">?</div>
+          <div>
+            <div style="font-family:'Unbounded',sans-serif;font-size:16px;font-weight:900" id="prof-name">—</div>
+            <div style="font-size:13px;color:var(--muted)" id="prof-role">—</div>
+          </div>
+        </div>
+        <div class="divider" style="margin-bottom:14px"></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;font-size:14px">
+            <span style="color:var(--muted)">📞 Telefon</span>
+            <span id="prof-phone">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:14px">
+            <span style="color:var(--muted)">📍 Tuman</span>
+            <span id="prof-district">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:14px">
+            <span style="color:var(--muted)">🚕 Jami safarlar</span>
+            <span id="prof-rides">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn" onclick="switchTab('passenger','home',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+        </svg>
+        Asosiy
+      </button>
+      <button class="nav-btn" onclick="switchTab('passenger','book',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="16" />
+          <line x1="8" y1="12" x2="16" y2="12" />
+        </svg>
+        Buyurtma
+      </button>
+      <button class="nav-btn" onclick="switchTab('passenger','history',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Tarix
+      </button>
+      <button class="nav-btn active" onclick="switchTab('passenger','profile',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        Profil
+      </button>
+    </div>
+  </div>
+
+  <!-- DRIVER HOME -->
+  <div class="screen" id="screen-driver-home">
+    <div class="header">
+      <div class="header-logo">TAXI<span>andijan</span></div>
+      <span class="badge badge-driver">Haydovchi</span>
+    </div>
+    <div class="body">
+      <div class="hero-card">
+        <div class="hero-greeting">Salom, haydovchi!</div>
+        <div class="hero-name" id="dh-name">—</div>
+        <div class="hero-sub" id="dh-sub">📍 —</div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="hero-stat-val" id="dh-rides">0</div>
+            <div class="hero-stat-lbl">Safarlar</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active ride for driver -->
+      <div id="dh-active-section" style="display:none">
+        <div class="active-banner"
+          style="border-color:rgba(61,219,132,.3);background:linear-gradient(135deg,#001a0d,#002a15)">
+          <div class="active-banner-title pulse" style="color:var(--green)">🟢 Aktiv Safar</div>
+          <div class="active-route" id="dh-active-route"></div>
+          <div class="driver-info" id="dh-passenger-info" style="display:none">
+            <div class="driver-avatar" style="background:rgba(61,219,132,.2);color:var(--green)" id="dh-pass-av">?</div>
+            <div>
+              <div class="driver-name" id="dh-pass-name">—</div>
+              <div class="driver-phone" id="dh-pass-phone">—</div>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <button class="btn btn-success" onclick="completeRide()">✅ Safarni yakunlash</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending rides -->
+      <div>
+        <div class="section-header" style="margin-bottom:10px">
+          <div class="section-title">Yangi Buyurtmalar</div>
+          <button class="section-action" onclick="loadPendingRides()">🔄 Yangilash</button>
+        </div>
+        <div id="dh-pending-list">
+          <div class="empty">
+            <div class="empty-icon">⏳</div>
+            <div class="empty-text">Yangi buyurtmalar yo'q</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('driver','home',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+        </svg>
+        Asosiy
+      </button>
+      <button class="nav-btn" onclick="switchTab('driver','history',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Tarix
+      </button>
+      <button class="nav-btn" onclick="switchTab('driver','profile',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        Profil
+      </button>
+    </div>
+  </div>
+
+  <!-- DRIVER HISTORY -->
+  <div class="screen" id="screen-driver-history">
+    <div class="header">
+      <div class="header-logo">TAXI<span>andijan</span></div>
+      <span class="badge badge-driver">Tarix</span>
+    </div>
+    <div class="body">
+      <div id="dh-history-list">
+        <div class="empty">
+          <div class="empty-icon">🚗</div>
+          <div class="empty-text">Safarlar yo'q</div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn" onclick="switchTab('driver','home',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+        </svg>
+        Asosiy
+      </button>
+      <button class="nav-btn active" onclick="switchTab('driver','history',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Tarix
+      </button>
+      <button class="nav-btn" onclick="switchTab('driver','profile',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        Profil
+      </button>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div class="screen" id="screen-admin-home">
+    <div class="header">
+      <div class="header-logo">TAXI<span>andijan</span></div>
+      <span class="badge badge-admin">Admin</span>
+    </div>
+    <div class="body">
+      <div class="page-title">Dashboard</div>
+
+      <div class="stats-grid" id="admin-stats-grid">
+        <div class="stat-card">
+          <div class="stat-val stat-yellow">—</div>
+          <div class="stat-lbl">Foydalanuvchilar</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val stat-green">—</div>
+          <div class="stat-lbl">Haydovchilar</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val stat-blue">—</div>
+          <div class="stat-lbl">Jami safarlar</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val stat-yellow">—</div>
+          <div class="stat-lbl">Bugungi safarlar</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val stat-green">—</div>
+          <div class="stat-lbl">Yakunlangan</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val stat-red">—</div>
+          <div class="stat-lbl">Kutayotgan</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Oxirgi Buyurtmalar</div>
+      </div>
+      <div id="admin-recent-rides">
+        <div class="empty">
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('admin','home',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+        </svg>
+        Dashboard
+      </button>
+      <button class="nav-btn" onclick="switchTab('admin','users',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+        </svg>
+        Foydalanuvchilar
+      </button>
+      <button class="nav-btn" onclick="switchTab('admin','rides',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="1" y="3" width="15" height="13" />
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+          <circle cx="5.5" cy="18.5" r="2.5" />
+          <circle cx="18.5" cy="18.5" r="2.5" />
+        </svg>
+        Buyurtmalar
+      </button>
+    </div>
+  </div>
+
+  <!-- ADMIN USERS -->
+  <div class="screen" id="screen-admin-users">
+    <div class="header">
+      <div class="header-logo">TAXI<span>andijan</span></div>
+      <span class="badge badge-admin">Foydalanuvchilar</span>
+    </div>
+    <div style="padding:14px 20px 0;flex-shrink:0;display:flex;flex-direction:column;gap:10px">
+      <div class="search-bar">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input class="input" id="user-search" placeholder="Ism, username yoki telefon..."
+          oninput="searchUsers(this.value)">
+      </div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="filterUsers('',this)">Barchasi</button>
+        <button class="filter-tab" onclick="filterUsers('driver',this)">🚗 Haydovchilar</button>
+        <button class="filter-tab" onclick="filterUsers('passenger',this)">🧍 Yo'lovchilar</button>
+      </div>
+    </div>
+    <div class="body">
+      <div id="admin-users-list">
+        <div class="empty">
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn" onclick="switchTab('admin','home',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+        </svg>
+        Dashboard
+      </button>
+      <button class="nav-btn active" onclick="switchTab('admin','users',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+        </svg>
+        Foydalanuvchilar
+      </button>
+      <button class="nav-btn" onclick="switchTab('admin','rides',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="1" y="3" width="15" height="13" />
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+          <circle cx="5.5" cy="18.5" r="2.5" />
+          <circle cx="18.5" cy="18.5" r="2.5" />
+        </svg>
+        Buyurtmalar
+      </button>
+    </div>
+  </div>
+
+  <!-- ADMIN RIDES -->
+  <div class="screen" id="screen-admin-rides">
+    <div class="header">
+      <div class="header-logo">TAXI<span>andijan</span></div>
+      <span class="badge badge-admin">Buyurtmalar</span>
+    </div>
+    <div style="padding:14px 20px 0;flex-shrink:0">
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="filterAdminRides('',this)">Barchasi</button>
+        <button class="filter-tab" onclick="filterAdminRides('pending',this)">⏳ Kutmoqda</button>
+        <button class="filter-tab" onclick="filterAdminRides('accepted',this)">🚗 Qabul</button>
+        <button class="filter-tab" onclick="filterAdminRides('completed',this)">✅ Yakunlangan</button>
+        <button class="filter-tab" onclick="filterAdminRides('cancelled',this)">❌ Bekor</button>
+      </div>
+    </div>
+    <div class="body">
+      <div id="admin-rides-list">
+        <div class="empty">
+          <div class="spinner"></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn" onclick="switchTab('admin','home',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+        </svg>
+        Dashboard
+      </button>
+      <button class="nav-btn" onclick="switchTab('admin','users',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+        </svg>
+        Foydalanuvchilar
+      </button>
+      <button class="nav-btn active" onclick="switchTab('admin','rides',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="1" y="3" width="15" height="13" />
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+          <circle cx="5.5" cy="18.5" r="2.5" />
+          <circle cx="18.5" cy="18.5" r="2.5" />
+        </svg>
+        Buyurtmalar
+      </button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ════════════════════════════════════════════════════════
+    // CONFIG
+    // ════════════════════════════════════════════════════════
+    const API = window.location.origin + '/api';
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    let currentUser = null;
+    let allRidesCache = [];
+    let historyFilter = '';
+    let adminRideFilter = '';
+    let adminUserFilter = '';
+    let searchDebounce = null;
+    let currentActiveRideId = null;
+
+    // ════════════════════════════════════════════════════════
+    // API HELPER
+    // ════════════════════════════════════════════════════════
+    async function api(method, path, body) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (tg?.initData) headers['x-telegram-init-data'] = tg.initData;
+      const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Xato');
+      return data;
+    }
+
+    // ════════════════════════════════════════════════════════
+    // UI HELPERS
+    // ════════════════════════════════════════════════════════
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + id)?.classList.add('active');
+    }
+
+    function toast(msg, type = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.className = 'toast show ' + type;
+      setTimeout(() => el.className = 'toast', 2500);
+    }
+
+    function switchTab(role, tab, btn) {
+      // Update nav active state within same screen's bottom-nav
+      const nav = btn.closest('.bottom-nav');
+      nav.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      showScreen(role + '-' + tab);
+      if (role === 'passenger' && tab === 'history') loadFullHistory();
+      if (role === 'driver' && tab === 'history') loadDriverHistory();
+      if (role === 'admin' && tab === 'users') loadAdminUsers();
+      if (role === 'admin' && tab === 'rides') loadAdminRides();
+    }
+
+    function statusBadge(status) {
+      const map = {
+        pending: ['⏳ Kutmoqda', 'pending'],
+        accepted: ['🚗 Yo\'lda', 'accepted'],
+        completed: ['✅ Yakunlandi', 'completed'],
+        cancelled: ['❌ Bekor', 'cancelled'],
+        in_progress: ['🔄 Yo\'lda', 'accepted'],
+      };
+      const [label, cls] = map[status] || [status, ''];
+      return `<span class="status status-${cls}">${label}</span>`;
+    }
+
+    function fmtDate(d) {
+      return new Date(d).toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function initials(name) {
+      return (name || '?').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    }
+
+    // ════════════════════════════════════════════════════════
+    // INIT
+    // ════════════════════════════════════════════════════════
+    async function init() {
+      try {
+        currentUser = await api('GET', '/me');
+        if (currentUser.isAdmin) {
+          initAdmin();
+        } else if (currentUser.role === 'driver') {
+          initDriver();
+        } else {
+          initPassenger();
+        }
+      } catch (e) {
+        showScreen('loader');
+        document.getElementById('screen-loader').innerHTML =
+          `<div class="loader-logo">TAXI<span>andijan</span></div>
+       <div style="color:var(--red);font-size:14px;text-align:center;padding:20px">${e.message}<br><br>Avval botni ishga tushiring: /start</div>`;
+      }
+    }
+
+    // ════════════════════════════════════════════════════════
+    // PASSENGER
+    // ════════════════════════════════════════════════════════
+    async function initPassenger() {
+      const u = currentUser;
+      document.getElementById('ph-name').textContent = u.firstName + (u.lastName ? ' ' + u.lastName : '');
+      document.getElementById('ph-district').textContent = '📍 ' + (u.district || '—');
+      document.getElementById('ph-rides').textContent = u.completedRides || 0;
+      document.getElementById('prof-av').textContent = initials(u.firstName);
+      document.getElementById('prof-name').textContent = u.firstName + (u.lastName ? ' ' + u.lastName : '');
+      document.getElementById('prof-role').textContent = '🧍 Yo\'lovchi';
+      document.getElementById('prof-phone').textContent = u.phoneNumber || '—';
+      document.getElementById('prof-district').textContent = u.district || '—';
+      document.getElementById('prof-rides').textContent = u.completedRides || 0;
+
+      showScreen('passenger-home');
+      await loadPassengerActive();
+      await loadRecentHistory();
+    }
+
+    async function loadPassengerActive() {
+      try {
+        const ride = await api('GET', '/rides/active');
+        const sec = document.getElementById('ph-active-section');
+        const form = document.getElementById('ph-book-form');
+        if (ride) {
+          currentActiveRideId = ride._id;
+          sec.style.display = 'block';
+          form.style.display = 'none';
+          const routeEl = document.getElementById('ph-active-route');
+          routeEl.innerHTML = `
+        <div class="active-point"><span class="active-point-icon">🚦</span><span class="active-point-text">${ride.from}</span></div>
+        <div class="active-point"><span class="active-point-icon">🏁</span><span class="active-point-text">${ride.to}</span></div>`;
+          if (ride.driver) {
+            const db = document.getElementById('ph-driver-block');
+            db.style.display = 'flex';
+            document.getElementById('ph-driver-av').textContent = initials(ride.driver.firstName);
+            document.getElementById('ph-driver-name').textContent = ride.driver.firstName;
+            document.getElementById('ph-driver-phone').textContent = ride.driver.phoneNumber || '—';
+          }
+        } else {
+          currentActiveRideId = null;
+          sec.style.display = 'none';
+          form.style.display = 'block';
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    async function loadRecentHistory() {
+      try {
+        const rides = await api('GET', '/rides/history');
+        allRidesCache = rides;
+        renderHistoryList(document.getElementById('ph-history-list'), rides.slice(0, 3));
+      } catch (e) { }
+    }
+
+    async function loadFullHistory() {
+      const el = document.getElementById('ph-history-full');
+      el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+      try {
+        const rides = allRidesCache.length ? allRidesCache : await api('GET', '/rides/history');
+        allRidesCache = rides;
+        const filtered = historyFilter ? rides.filter(r => r.status === historyFilter) : rides;
+        renderHistoryList(el, filtered);
+      } catch (e) { el.innerHTML = '<div class="empty"><div class="empty-text">Xato yuz berdi</div></div>'; }
+    }
+
+    function filterHistory(status, btn) {
+      historyFilter = status;
+      btn.closest('.filter-tabs').querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadFullHistory();
+    }
+
+    function renderHistoryList(el, rides) {
+      if (!rides.length) {
+        el.innerHTML = '<div class="empty"><div class="empty-icon">🚗</div><div class="empty-text">Safarlar yo\'q</div></div>';
+        return;
+      }
+      el.innerHTML = rides.map(r => `
+    <div class="ride-card" style="margin-bottom:8px">
+      <div class="ride-route">
+        <div class="ride-point"><div class="ride-dot from"></div>${r.from}</div>
+        <div class="ride-point"><div class="ride-dot to"></div>${r.to}</div>
+      </div>
+      <div class="ride-meta">
+        ${statusBadge(r.status)}
+        <span>${fmtDate(r.createdAt)}</span>
+      </div>
+    </div>`).join('');
+    }
+
+    async function bookRide() {
+      const from = document.getElementById('inp-from').value.trim();
+      const to = document.getElementById('inp-to').value.trim();
+      if (!from) { toast('Qayerdan ketishingizni kiriting', 'error'); return; }
+      if (!to) { toast('Qayerga borishingizni kiriting', 'error'); return; }
+      try {
+        await api('POST', '/rides', { from, to });
+        document.getElementById('inp-from').value = '';
+        document.getElementById('inp-to').value = '';
+        toast('✅ Buyurtma berildi! Haydovchi qidirilmoqda...', 'success');
+        await loadPassengerActive();
+        if (tg) tg.HapticFeedback?.notificationOccurred('success');
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function cancelActiveRide() {
+      if (!currentActiveRideId) return;
+      try {
+        await api('DELETE', '/rides/' + currentActiveRideId);
+        toast('Buyurtma bekor qilindi');
+        await loadPassengerActive();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    // ════════════════════════════════════════════════════════
+    // DRIVER
+    // ════════════════════════════════════════════════════════
+    async function initDriver() {
+      const u = currentUser;
+      document.getElementById('dh-name').textContent = u.firstName + (u.lastName ? ' ' + u.lastName : '');
+      document.getElementById('dh-sub').textContent = '📞 ' + (u.phoneNumber || '—');
+      document.getElementById('dh-rides').textContent = u.completedRides || 0;
+      showScreen('driver-home');
+      await loadDriverActive();
+      await loadPendingRides();
+    }
+
+    async function loadDriverActive() {
+      try {
+        const ride = await api('GET', '/rides/active');
+        const sec = document.getElementById('dh-active-section');
+        if (ride) {
+          currentActiveRideId = ride._id;
+          sec.style.display = 'block';
+          const routeEl = document.getElementById('dh-active-route');
+          routeEl.innerHTML = `
+        <div class="active-point"><span class="active-point-icon">🚦</span><span class="active-point-text">${ride.from}</span></div>
+        <div class="active-point"><span class="active-point-icon">🏁</span><span class="active-point-text">${ride.to}</span></div>`;
+          if (ride.passenger) {
+            const pb = document.getElementById('dh-passenger-info');
+            pb.style.display = 'flex';
+            document.getElementById('dh-pass-av').textContent = initials(ride.passenger.firstName);
+            document.getElementById('dh-pass-name').textContent = ride.passenger.firstName;
+            document.getElementById('dh-pass-phone').textContent = ride.passenger.phoneNumber || '—';
+          }
+        } else {
+          currentActiveRideId = null;
+          sec.style.display = 'none';
+        }
+      } catch (e) { }
+    }
+
+    async function loadPendingRides() {
+      const el = document.getElementById('dh-pending-list');
+      el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+      try {
+        const rides = await api('GET', '/rides/pending');
+        if (!rides.length) {
+          el.innerHTML = '<div class="empty"><div class="empty-icon">⏳</div><div class="empty-text">Yangi buyurtmalar yo\'q</div></div>';
+          return;
+        }
+        el.innerHTML = rides.map(r => `
+      <div class="ride-card" style="margin-bottom:8px">
+        <div class="ride-route">
+          <div class="ride-point"><div class="ride-dot from"></div>${r.from}</div>
+          <div class="ride-point"><div class="ride-dot to"></div>${r.to}</div>
+        </div>
+        <div class="ride-meta">
+          <span>👤 ${r.passenger?.firstName || '—'} | 📍 ${r.fromDistrict || '—'}</span>
+          <span>${fmtDate(r.createdAt)}</span>
+        </div>
+        <div class="ride-actions">
+          <button class="btn btn-success btn-sm" onclick="acceptRide('${r._id}')">✅ Qabul qilish</button>
+        </div>
+      </div>`).join('');
+      } catch (e) {
+        el.innerHTML = '<div class="empty"><div class="empty-text">Xato: ' + e.message + '</div></div>';
+      }
+    }
+
+    async function acceptRide(id) {
+      try {
+        await api('POST', '/rides/' + id + '/accept');
+        toast('✅ Buyurtma qabul qilindi!', 'success');
+        if (tg) tg.HapticFeedback?.notificationOccurred('success');
+        await loadDriverActive();
+        await loadPendingRides();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function completeRide() {
+      if (!currentActiveRideId) return;
+      try {
+        await api('POST', '/rides/' + currentActiveRideId + '/complete');
+        toast('✅ Safar yakunlandi! Rahmat 🙏', 'success');
+        currentActiveRideId = null;
+        document.getElementById('dh-active-section').style.display = 'none';
+        await loadPendingRides();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function loadDriverHistory() {
+      const el = document.getElementById('dh-history-list');
+      el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+      try {
+        const rides = await api('GET', '/rides/history');
+        renderHistoryList(el, rides);
+      } catch (e) { }
+    }
+
+    // ════════════════════════════════════════════════════════
+    // ADMIN
+    // ════════════════════════════════════════════════════════
+    async function initAdmin() {
+      showScreen('admin-home');
+      await loadAdminStats();
+      await loadAdminRidesPreview();
+    }
+
+    async function loadAdminStats() {
+      try {
+        const s = await api('GET', '/admin/stats');
+        const g = document.getElementById('admin-stats-grid');
+        const cards = g.querySelectorAll('.stat-card');
+        const vals = [s.totalUsers, s.drivers, s.totalRides, s.todayRides, s.completed, s.pending];
+        cards.forEach((c, i) => c.querySelector('.stat-val').textContent = vals[i] ?? '—');
+      } catch (e) { }
+    }
+
+    async function loadAdminRidesPreview() {
+      const el = document.getElementById('admin-recent-rides');
+      try {
+        const { rides } = await api('GET', '/admin/rides?page=1');
+        if (!rides.length) { el.innerHTML = '<div class="empty"><div class="empty-text">Buyurtmalar yo\'q</div></div>'; return; }
+        el.innerHTML = rides.slice(0, 5).map(r => `
+      <div class="ride-card" style="margin-bottom:8px">
+        <div class="ride-route">
+          <div class="ride-point"><div class="ride-dot from"></div>${r.from}</div>
+          <div class="ride-point"><div class="ride-dot to"></div>${r.to}</div>
+        </div>
+        <div class="ride-meta">
+          ${statusBadge(r.status)}
+          <span>👤 ${r.passenger?.firstName || '—'}</span>
+        </div>
+      </div>`).join('');
+      } catch (e) { }
+    }
+
+    async function loadAdminUsers() {
+      const el = document.getElementById('admin-users-list');
+      el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+      const search = document.getElementById('user-search')?.value || '';
+      const params = new URLSearchParams({ page: 1 });
+      if (adminUserFilter) params.set('role', adminUserFilter);
+      if (search) params.set('search', search);
+      try {
+        const { users } = await api('GET', '/admin/users?' + params);
+        if (!users.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">Foydalanuvchilar topilmadi</div></div>'; return; }
+        el.innerHTML = '<div class="card" style="padding:0 14px">' + users.map(u => `
+      <div class="user-item">
+        <div class="user-av ${u.role === 'driver' ? 'av-driver' : 'av-passenger'}">${initials(u.firstName)}</div>
+        <div class="user-info">
+          <div class="user-name">${u.firstName} ${u.lastName || ''} ${u.isBlocked ? '🚫' : ''}</div>
+          <div class="user-phone">${u.role === 'driver' ? '🚗' : '🧍'} ${u.phoneNumber || '@' + (u.username || '—')}</div>
+        </div>
+        <div class="user-actions">
+          ${u.role === 'passenger'
+            ? `<div class="icon-btn" onclick="makeDriver('${u._id}')" title="Haydovchi qilish">🚗</div>`
+            : `<div class="icon-btn" onclick="removeDriver('${u._id}')" title="Haydovchilikdan olib tashlash">👤</div>`}
+          <div class="icon-btn" onclick="toggleBlock('${u._id}',${u.isBlocked})" title="${u.isBlocked ? 'Blokdan chiqarish' : 'Bloklash'}">
+            ${u.isBlocked ? '✅' : '🚫'}
+          </div>
+        </div>
+      </div>`).join('') + '</div>';
+      } catch (e) { el.innerHTML = '<div class="empty"><div class="empty-text">Xato: ' + e.message + '</div></div>'; }
+    }
+
+    async function loadAdminRides() {
+      const el = document.getElementById('admin-rides-list');
+      el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+      const params = new URLSearchParams({ page: 1 });
+      if (adminRideFilter) params.set('status', adminRideFilter);
+      try {
+        const { rides } = await api('GET', '/admin/rides?' + params);
+        if (!rides.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">🚕</div><div class="empty-text">Buyurtmalar yo\'q</div></div>'; return; }
+        el.innerHTML = rides.map(r => `
+      <div class="ride-card" style="margin-bottom:8px">
+        <div class="ride-route">
+          <div class="ride-point"><div class="ride-dot from"></div>${r.from}</div>
+          <div class="ride-point"><div class="ride-dot to"></div>${r.to}</div>
+        </div>
+        <div class="ride-meta">
+          ${statusBadge(r.status)}
+          <span style="font-size:11px">${fmtDate(r.createdAt)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);display:flex;gap:12px">
+          <span>👤 ${r.passenger?.firstName || '—'}</span>
+          <span>🚗 ${r.driver?.firstName || 'Haydovchi kutilmoqda'}</span>
+        </div>
+      </div>`).join('');
+      } catch (e) { }
+    }
+
+    function filterAdminRides(status, btn) {
+      adminRideFilter = status;
+      btn.closest('.filter-tabs').querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadAdminRides();
+    }
+
+    function filterUsers(role, btn) {
+      adminUserFilter = role;
+      btn.closest('.filter-tabs').querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadAdminUsers();
+    }
+
+    function searchUsers(val) {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(loadAdminUsers, 400);
+    }
+
+    async function makeDriver(id) {
+      try {
+        await api('PATCH', '/admin/users/' + id, { role: 'driver' });
+        toast('✅ Haydovchi qilindi', 'success');
+        loadAdminUsers();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function removeDriver(id) {
+      try {
+        await api('PATCH', '/admin/users/' + id, { role: 'passenger' });
+        toast('✅ Haydovchilikdan olindi');
+        loadAdminUsers();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    async function toggleBlock(id, isBlocked) {
+      try {
+        await api('PATCH', '/admin/users/' + id, { isBlocked: !isBlocked });
+        toast(isBlocked ? '✅ Blokdan chiqarildi' : '🚫 Bloklandi');
+        loadAdminUsers();
+      } catch (e) { toast(e.message, 'error'); }
+    }
+
+    // ════════════════════════════════════════════════════════
+    // START
+    // ════════════════════════════════════════════════════════
+    init();
+  </script>
+</body>
+
+</html> 
